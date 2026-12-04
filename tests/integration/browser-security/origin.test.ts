@@ -90,8 +90,18 @@ function pathOf(route: RouteDef): string {
 
 /** The classes whose credential is a bearer: a browser session cannot send their requests. */
 const BEARER: ReadonlySet<string> = new Set(["machine", "machine_exchange", "automation"]);
-/** Session 11 (Run 11.2): a session GET with no handler in this build (404). Empty since Run 11.5. */
-const NO_HANDLER: ReadonlySet<string> = new Set<string>();
+/**
+ * A GET with no handler in this stack (404). Session 11's were filled by Run 11.5.
+ * D-86 (the MyAuth demonstration branch): the two MyAuth routes exist only where
+ * MYKEY_MYAUTH_ISSUER is set, which this stack does not. Configured, the
+ * callback is a sign-in by GET (as OpenID Connect's return is) and writes its
+ * audit row and its throttle count by design; tests/integration/auth/myauth.test.ts
+ * proves what it may change.
+ */
+const NO_HANDLER: ReadonlySet<string> = new Set<string>([
+  "auth.myauth.start",
+  "auth.myauth.callback",
+]);
 
 const gets = (): RouteDef[] =>
   ROUTES.filter((route) => route.method === "GET" && !BEARER.has(route.auth));
