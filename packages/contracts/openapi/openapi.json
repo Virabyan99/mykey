@@ -11652,7 +11652,7 @@
             }
           },
           "503": {
-            "description": "Service unavailable. Codes: busy, quarantined.",
+            "description": "Service unavailable. Codes: busy, quarantined, dependency_unavailable.",
             "content": {
               "application/json": {
                 "schema": {

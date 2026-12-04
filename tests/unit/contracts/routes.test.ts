@@ -660,6 +660,9 @@ describe("the two MyAuth routes", () => {
       expect(r.path).not.toMatch(/^\/v1\/auth\/callback\//);
     }
     expect(start.request.query).toBeUndefined();
+    // MyAuth unreachable at the start: the one error of its own.
+    expect(start.errors).toContain("dependency_unavailable");
+    expect(callback.errors).not.toContain("dependency_unavailable");
   });
 
   it("the callback takes what MyAuth sends back: code, state and iss, or error", () => {

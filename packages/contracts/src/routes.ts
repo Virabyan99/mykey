@@ -1342,8 +1342,10 @@ export const ROUTES: readonly RouteDef[] = Object.freeze([
   // both answer the terminal 404. Each answers a page of its own origin, never
   // JSON: start redirects to MyAuth (302), the callback ends on a page that
   // sends the browser on (200) or one generic failure page (403).
+  // MyAuth's discovery cannot be read: 503, and no flow cookie is set.
   define("auth.myauth.start", "GET", "/v1/auth/myauth/start", "public", false, "D-86", {
     responses: { 302: "html-document" },
+    errors: ["dependency_unavailable"],
   }),
   define("auth.myauth.callback", "GET", "/v1/auth/myauth/callback", "public", false, "D-86", {
     query: myauthCallbackQuery,
