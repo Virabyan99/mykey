@@ -104,6 +104,8 @@ Each entry is a question the guide did not answer, or answered vaguely or in a w
 
 ## What D-86 left to interpretation
 
+The owner accepted 1, 5 and 16 on 4 Dec 2026: the throttle counts every callback; `enrollment_pending` goes to enrolment, as in the password step; and the callback's GET writes rows, protected by `state`.
+
 1. **Throttle (point 10.1).**
    - Every callback is admitted against the source's `src:password` budget, before MyAuth is asked. The budget is shared with the password step (five a minute) and counts successes too, as the password step does.
    - No account counter is used: the callback has no account until MyAuth answers.
@@ -170,9 +172,8 @@ The order matters. The API refuses to start with the issuer set and the secret o
 
 5. **In MyAuth (the owner).**
    - Register a `web` client: redirect URI `https://mykey-staging.nomikey.com/v1/auth/myauth/callback`, scope `openid`.
-   - Create a person for the test.
+   - No new person is created (owner, 4 Dec 2026). The link uses MyAuth's existing user `mykey-trial`, whose `sub` is `10ebead6-2ebe-46e8-88d5-edbf05a3c238`.
    - Keep the client id. The secret goes only to step 6.
-   - The person's admin-API `id` is the candidate `sub` (gap 11).
 
 6. **The client secret,** pasted by the owner. The prompt does not echo, and the secret travels only on stdin.
 
@@ -187,7 +188,7 @@ The order matters. The API refuses to start with the issuer set and the secret o
    ```sh
    MSYS_NO_PATHCONV=1 node scripts/host.ts staging env MYKEY_MYAUTH_ISSUER https://auth.nomiauth.com/api/auth
    MSYS_NO_PATHCONV=1 node scripts/host.ts staging env MYKEY_MYAUTH_CLIENT_ID <client id>
-   MSYS_NO_PATHCONV=1 node scripts/host.ts staging env MYKEY_MYAUTH_LINK <account id from step 4>:<sub from step 5>
+   MSYS_NO_PATHCONV=1 node scripts/host.ts staging env MYKEY_MYAUTH_LINK <account id from step 4>:10ebead6-2ebe-46e8-88d5-edbf05a3c238
    node scripts/host.ts staging up
    ```
 
