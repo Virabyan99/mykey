@@ -24,6 +24,7 @@ interface Service {
   ports?: { target: number; published: string; host_ip?: string; protocol: string }[];
   networks?: Record<string, { ipv4_address?: string } | null>;
   extra_hosts?: string[];
+  dns?: string[];
   volumes?: { type: string; source?: string; target: string; read_only?: boolean }[];
 }
 interface Rendered {
@@ -151,6 +152,14 @@ describe("host compose file", () => {
     expect(address("api", "idp")).toBe("10.78.5.2");
     // MyAuth's name, fixed in the container: no lookup.
     expect(rendered.services.api?.extra_hosts).toEqual(["auth.nomiauth.com=147.135.112.27"]);
+    // D-86 run 2: on a bridge that leads out, Docker's own resolver answers
+    // public names through the host's resolver, which the firewall cannot tell
+    // from the host's own lookups. An upstream that answers nothing leaves it
+    // only the stack's own names: no DNS for the API, as point 4 says.
+    expect(rendered.services.api?.dns).toEqual(["127.0.0.1"]);
+    for (const [name, service] of Object.entries(rendered.services)) {
+      if (name !== "api") expect(service.dns, name).toBeUndefined();
+    }
     expect(Object.keys(rendered.services.openbao?.networks ?? {}).sort()).toEqual(["bao", "kms"]);
     expect(Object.keys(rendered.services.postgres?.networks ?? {})).toEqual(["db"]);
     // The addresses the operator tunnels and the proxy use.

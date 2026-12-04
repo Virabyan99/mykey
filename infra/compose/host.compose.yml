@@ -141,6 +141,11 @@ services:
     # D-86: MyAuth's name, fixed; the API has no resolver for public names.
     extra_hosts:
       - "auth.nomiauth.com:147.135.112.27"
+    # D-86 run 2: mk-idp leads out, so Docker's resolver would answer public
+    # names through the host's resolver (the firewall cannot tell them from the
+    # host's own). An upstream that answers nothing leaves it the stack's names only.
+    dns:
+      - "127.0.0.1"
     networks:
       edge:
         ipv4_address: 10.78.1.3

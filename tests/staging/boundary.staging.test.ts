@@ -428,10 +428,35 @@ async function expectEgressAsTheTableSays(host: HostEntry): Promise<void> {
   }
   if (hasIdp) {
     // D-86 point 4: MyAuth's address on 443, and nothing else: no resolver either.
+    // The bare network: on a bridge that leads out, Docker's resolver answers
+    // public names through the host's resolver (D-86 run 2), which no rule of
+    // the firewall can tell from the host's own lookups.
     expect(await egressFrom(host, "mykey_idp", { acme, kms })).toEqual({
       ...nothing,
       myauth443: true,
+      dns: true,
     });
+    // So the API container itself is what point 4 promises: Compose gives it
+    // an upstream that answers nothing (dns: 127.0.0.1). Public names fail,
+    // the stack's own names still resolve, and MyAuth's address answers on 443.
+    // getent asks as the API does (getaddrinfo); busybox's nslookup tries the
+    // host's search domain for a bare name and fails on `postgres` either way.
+    const script = [
+      "getent hosts acme-v02.api.letsencrypt.org >/dev/null 2>&1 && echo dns=1 || echo dns=0",
+      "getent hosts example.com >/dev/null 2>&1 && echo dns2=1 || echo dns2=0",
+      "getent hosts postgres >/dev/null 2>&1 && echo postgres=1 || echo postgres=0",
+      `nc -w 4 -z ${MYAUTH} 443 && echo myauth443=1 || echo myauth443=0`,
+      `nc -w 4 -z ${ARBITRARY} 443 && echo any443=1 || echo any443=0`,
+    ].join("; ");
+    const output = await run(host, `docker exec mykey-api-1 sh -c '${script}'`);
+    const value = (key: string): boolean => new RegExp(`^${key}=1$`, "m").test(output);
+    expect({
+      dns: value("dns"),
+      dns2: value("dns2"),
+      postgres: value("postgres"),
+      myauth443: value("myauth443"),
+      any443: value("any443"),
+    }).toEqual({ dns: false, dns2: false, postgres: true, myauth443: true, any443: false });
   }
 }
 
