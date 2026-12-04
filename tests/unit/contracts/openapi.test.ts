@@ -49,14 +49,14 @@ describe("generated OpenAPI document", () => {
     expect(result.valid).toBe(false);
   });
 
-  it("contains all 57 operations, with operationId = route id and {param} paths", () => {
+  it("contains all 59 operations, with operationId = route id and {param} paths", () => {
     const found = new Map<string, string>();
     for (const [path, methods] of Object.entries(document.paths)) {
       for (const [method, candidate] of Object.entries(methods)) {
         found.set(candidate.operationId, `${method.toUpperCase()} ${path}`);
       }
     }
-    expect(found.size).toBe(57);
+    expect(found.size).toBe(59);
     for (const route of ROUTES) {
       expect(found.get(route.id), route.id).toBe(`${route.method} ${openApiPath(route.path)}`);
     }

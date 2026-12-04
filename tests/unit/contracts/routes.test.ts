@@ -104,6 +104,9 @@ const TABLE: readonly (readonly [string, string, string, string, boolean, string
     "11.5",
   ],
   ["automation.operations.get", "GET", `${A}/operations/:operation`, "automation", false, "11.5"],
+  // D-86 (the MyAuth demonstration branch only, never merged): 57 → 59.
+  ["auth.myauth.start", "GET", "/v1/auth/myauth/start", "public", false, "D-86"],
+  ["auth.myauth.callback", "GET", "/v1/auth/myauth/callback", "public", false, "D-86"],
 ];
 
 /** The right each automation route asks (P-192): the route's own, or `any` for a read. */
@@ -146,14 +149,14 @@ function body(id: string): z.ZodType {
 const stateTag = "tag-1";
 
 describe("frozen route list", () => {
-  it("has 57 routes with unique ids and unique method + path", () => {
-    expect(ROUTES).toHaveLength(57);
-    expect(new Set(ROUTES.map((r) => r.id)).size).toBe(57);
-    expect(new Set(ROUTES.map((r) => `${r.method} ${r.path}`)).size).toBe(57);
+  it("has 59 routes with unique ids and unique method + path", () => {
+    expect(ROUTES).toHaveLength(59);
+    expect(new Set(ROUTES.map((r) => r.id)).size).toBe(59);
+    expect(new Set(ROUTES.map((r) => `${r.method} ${r.path}`)).size).toBe(59);
   });
 
   it("matches the frozen table row by row", () => {
-    expect(TABLE).toHaveLength(57);
+    expect(TABLE).toHaveLength(59);
     expect(ROUTES.map((r) => [r.id, r.method, r.path, r.auth, r.idempotent, r.ownerRun])).toEqual(
       TABLE.map((row) => [...row]),
     );
@@ -640,5 +643,32 @@ describe("Session 11: automation and runtime credentials (D-15's amendment)", ()
     const managed = { ...project, managedBy: id1 };
     expect(projects.safeParse({ projects: [managed], nextCursor: null }).success).toBe(true);
     expect(outputJson(route("secrets.history").responses[200])).toContain('"machine"');
+  });
+});
+
+// D-86 (demonstration branch): sign-in with MyAuth on staging.
+describe("the two MyAuth routes", () => {
+  it("are public GETs that answer a page, never JSON, and avoid Better Auth's own callback path", () => {
+    const start = route("auth.myauth.start");
+    const callback = route("auth.myauth.callback");
+    expect(start.responses).toEqual({ 302: "html-document" });
+    expect(callback.responses).toEqual({ 200: "html-document", 403: "html-document" });
+    for (const r of [start, callback]) {
+      expect(r.action).toBeNull();
+      expect(r.scope).toBe("none");
+      expect(r.errors).not.toContain("origin_rejected");
+      expect(r.path).not.toMatch(/^\/v1\/auth\/callback\//);
+    }
+    expect(start.request.query).toBeUndefined();
+  });
+
+  it("the callback takes what MyAuth sends back: code, state and iss, or error", () => {
+    const query = route("auth.myauth.callback").request.query;
+    if (query === undefined) throw new Error("no query schema");
+    expect(query.safeParse({ code: "c", state: "s", iss: "i" }).success).toBe(true);
+    expect(query.safeParse({ error: "access_denied", state: "s", iss: "i" }).success).toBe(true);
+    // Nothing more is promised by MyAuth's guide; an extra parameter is not a reason to refuse.
+    expect(query.safeParse({ code: "c", state: "s", iss: "i", other: "x" }).success).toBe(true);
+    expect(query.safeParse({ code: "c".repeat(4097) }).success).toBe(false);
   });
 });

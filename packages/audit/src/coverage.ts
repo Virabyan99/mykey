@@ -80,6 +80,11 @@ const routes: Record<string, Coverage> = {
   "automation.runtime_credentials.issue": { actions: ["credential.issue", DENIED] },
   "automation.runtime_credentials.revoke": { actions: ["credential.revoke", DENIED] },
   "automation.operations.get": { actions: [DENIED] },
+  // D-86 (demonstration branch): sign-in with MyAuth on staging.
+  "auth.myauth.start": {
+    none: "sets the flow cookie and redirects to MyAuth; makes no session (D-86 point 10.2)",
+  },
+  "auth.myauth.callback": { actions: ["auth.sign_in", "auth.throttled"] },
 };
 
 const auth: Record<string, Coverage> = {

@@ -139,6 +139,20 @@ const resetCompleteBody = z.strictObject({
   code: z.string().min(1).max(64).optional(),
 });
 
+/**
+ * auth.myauth.callback (D-86): what MyAuth's guide says the browser brings
+ * back, `code`, `state` and `iss`, or `error`. Loose: a parameter the guide
+ * does not name is not a reason to refuse; the handler reads only these.
+ */
+const callbackValue = z.string().max(4096);
+const myauthCallbackQuery = z.looseObject({
+  code: callbackValue.optional(),
+  state: callbackValue.optional(),
+  iss: callbackValue.optional(),
+  error: callbackValue.optional(),
+  error_description: callbackValue.optional(),
+});
+
 /** organizations.list (Run 3.7): the caller's active memberships; no namespace, no digest. */
 /** The states of an organization. */
 export const ORGANIZATION_STATES = ["provisioning", "active", "failed", "needs_review"] as const;
@@ -1322,6 +1336,19 @@ export const ROUTES: readonly RouteDef[] = Object.freeze([
       responses: operation,
     },
   ),
+
+  // D-86: sign-in with MyAuth, on staging only. These two exist only on the
+  // demonstration branch, which is never merged; without the issuer setting
+  // both answer the terminal 404. Each answers a page of its own origin, never
+  // JSON: start redirects to MyAuth (302), the callback ends on a page that
+  // sends the browser on (200) or one generic failure page (403).
+  define("auth.myauth.start", "GET", "/v1/auth/myauth/start", "public", false, "D-86", {
+    responses: { 302: "html-document" },
+  }),
+  define("auth.myauth.callback", "GET", "/v1/auth/myauth/callback", "public", false, "D-86", {
+    query: myauthCallbackQuery,
+    responses: { 200: "html-document", 403: "html-document" },
+  }),
 ]);
 
 // The types of the bodies above, for the owner workspace (Session 7, P-136).

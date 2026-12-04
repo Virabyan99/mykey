@@ -93,6 +93,8 @@ Requests refused before a principal is known (401, malformed requests, origin, q
 - `automation.runtime_credentials.issue`: `credential.issue`, `access.denied`
 - `automation.runtime_credentials.revoke`: `credential.revoke`, `access.denied`
 - `automation.operations.get`: `access.denied`
+- `auth.myauth.start`: nothing — sets the flow cookie and redirects to MyAuth; makes no session (D-86 point 10.2)
+- `auth.myauth.callback`: `auth.sign_in`, `auth.throttled`
 
 ### Paths of the auth module
 
