@@ -241,4 +241,7 @@ Run by hand on the branch (`gh workflow run ci --ref demo/myauth-staging`).
      - `cross-spawn` 7.0.6 in the lock files: CVE-2026-137199 (Critical) and CVE-2026-137198 (High), command and argument injection on Windows;
      - OpenSSL CVE-2026-107494 and CVE-2026-124709, and BusyBox CVE-2026-140044 (High), in the pinned runtime images.
    - They are for `main` to review: entries in `.trivyignore`/`.trivyignore.images`, or moved pins. This branch is never merged, so it changes neither.
-2. The rerun after the fix: see the report of this run.
+2. **[47354589663](https://github.com/Virabyan99/mykey/actions/runs/47354589663)** on `de9f8a2`.
+   - Green: `check`, `secret-scan`, `integration (1)` and `integration (2)`.
+   - `browser` is green on its second attempt. The first failed in `tests/browser/access.test.ts` ("an expired session"), which this branch does not touch: the "Create secret" button was detached during a click. It passed on run 47351003752.
+   - `scans` is still red, from the same upstream advisories as above.
