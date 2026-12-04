@@ -5,3 +5,11 @@
 #   CVE-0000-00000 exp:YYYY-MM-DD
 #
 # An expired entry stops being ignored and the scan fails again.
+
+# cross-spawn 7.0.6: command and argument injection on Windows. Reviewed 2026-12-04 on the
+# MyAuth demonstration branch (D-86, owner's choice): published after main's last green scan.
+# Exposed: nothing on a host. It is a dev-only dependency of eslint (`pnpm why cross-spawn
+# --prod` finds none), in no image, and the flaw is Windows-only; on the workstation eslint
+# spawns only fixed commands. Fixed in 7.1.0: main moves it (owner: main's own review).
+CVE-2026-137199 exp:2026-12-14
+CVE-2026-137198 exp:2026-12-14

@@ -151,3 +151,43 @@ CVE-2026-87018 exp:2026-12-14 # HIGH
 # serve HTTP/1, Traefik in public: carried to Session 8's security review. Move those pins as
 # soon as upstream publishes images built with the fixed Go.
 CVE-2026-97054 exp:2026-12-14 # HIGH
+
+# Reviewed 2026-12-04 on the MyAuth demonstration branch (D-86, owner's choice): published after
+# main's last green scan (4 Dec 2026). Each waits for upstream images rebuilt with the fix.
+#
+# OpenSSL 3.5 (libssl3/libcrypto3 on alpine, libssl3t64/openssl on debian): denial of service
+# in QUIC (unbounded frame queueing; a memory leak in stream handling). In postgres, openbao,
+# traefik, restic and node. Exposed: nothing reachable. No component speaks QUIC through
+# OpenSSL: PostgreSQL's TLS is TCP only; bao, traefik and restic are Go (crypto/tls, not
+# OpenSSL); Node's QUIC is experimental and not enabled.
+CVE-2026-107494 exp:2026-12-14 # HIGH
+CVE-2026-124709 exp:2026-12-14 # HIGH
+
+# BusyBox 1.37.0-r31 (busybox, busybox-binsh, ssl_client on alpine): information disclosure by
+# its HTTP daemon with no document root configured. Exposed: nothing. No container runs
+# BusyBox httpd; the shell is used only by entrypoints and host.ts maintenance commands.
+CVE-2026-140044 exp:2026-12-14 # HIGH
+
+# node 24.22.2-alpine: tar 7.5.22 bundled inside npm (/usr/local/lib/node_modules/npm),
+# fixed in 8.0.0. The same shape as the npm entries reviewed in Run 2.5. Exposed: nothing
+# that runs. The finding is in the base image only: the api, provisioner and ops images
+# delete npm, npx and corepack (their Dockerfiles), and their own scans are clean.
+CVE-2026-140230 exp:2026-12-14 # HIGH
+CVE-2026-140231 exp:2026-12-14 # HIGH
+CVE-2026-140234 exp:2026-12-14 # HIGH
+CVE-2026-140235 exp:2026-12-14 # HIGH
+CVE-2026-140236 exp:2026-12-14 # HIGH
+CVE-2026-140238 exp:2026-12-14 # HIGH
+CVE-2026-140239 exp:2026-12-14 # HIGH
+CVE-2026-140240 exp:2026-12-14 # HIGH
+CVE-2026-140241 exp:2026-12-14 # HIGH
+CVE-2026-140242 exp:2026-12-14 # HIGH
+CVE-2026-140244 exp:2026-12-14 # HIGH
+CVE-2026-140245 exp:2026-12-14 # HIGH
+CVE-2026-140246 exp:2026-12-14 # HIGH
+CVE-2026-140247 exp:2026-12-14 # HIGH
+CVE-2026-140248 exp:2026-12-14 # HIGH
+CVE-2026-140249 exp:2026-12-14 # HIGH
+CVE-2026-140250 exp:2026-12-14 # HIGH
+CVE-2026-140251 exp:2026-12-14 # HIGH
+CVE-2026-140252 exp:2026-12-14 # HIGH
