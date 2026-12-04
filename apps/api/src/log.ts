@@ -123,6 +123,10 @@ export const API_SETTINGS: readonly string[] = Object.freeze([
   "MYKEY_DB_PORT",
   "MYKEY_GATE_PATH",
   "MYKEY_HOST_INSTANCE_ID",
+  // D-86: sign-in with MyAuth, on staging only.
+  "MYKEY_MYAUTH_CLIENT_ID",
+  "MYKEY_MYAUTH_ISSUER",
+  "MYKEY_MYAUTH_LINK",
   "MYKEY_VERIFY_LISTEN",
 ]);
 

@@ -10,6 +10,8 @@ export {
   type Tone,
 } from "./labels.ts";
 export { POLL_DELAYS_MS, isTerminal, nextPollDelay } from "./api/poll.ts";
+// D-86 (the MyAuth demonstration branch).
+export { MYAUTH_MARKER_SELECTOR, MYAUTH_START, myauthOffered } from "./api/myauth.ts";
 export { SECRET_BEARING, type SecretBearing } from "./api/secret-routes.ts";
 export {
   EMPTY_HOLD,

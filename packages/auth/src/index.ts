@@ -34,10 +34,15 @@ export {
 } from "./routes.ts";
 export {
   SESSION_COOKIE,
+  recordMyAuthFailure,
+  signInWithMyAuth,
   signInWithPassword,
+  type MyAuthFailure,
+  type MyAuthSignInInput,
   type SignInDeps,
   type SignInFailure,
   type SignInInput,
+  type SignInMethod,
   type SignInResult,
 } from "./sign-in.ts";
 export {

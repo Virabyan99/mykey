@@ -120,3 +120,23 @@ export function shellAnswer(method: string, path: string, shell: WebShell | null
   if (shell === null) return { kind: "unavailable" };
   return { kind: "index", response: answerOf(shell.index, "text/html; charset=utf-8") };
 }
+
+/** D-86: the marker the sign-in page reads to offer "Sign in with MyAuth". */
+export const MYAUTH_MARKER = '<meta name="mykey-myauth" content="enabled">';
+
+/**
+ * D-86 (the MyAuth demonstration branch): the index with the marker before
+ * `</head>`. The page has no other way to know: it is one static build for
+ * every host, and the API adds the marker only when the issuer is set.
+ */
+export async function withMyAuthMarker(index: Response): Promise<Response> {
+  const text = await index.text();
+  const marked = text.replace(
+    "</head>",
+    `${MYAUTH_MARKER}
+</head>`,
+  );
+  const headers = new Headers(index.headers);
+  headers.delete("content-length");
+  return new Response(marked, { status: index.status, headers });
+}

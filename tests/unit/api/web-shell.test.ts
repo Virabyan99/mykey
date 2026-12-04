@@ -6,7 +6,14 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SHELL_HEADERS, loadWebShell, shellAnswer, type WebShell } from "@mykey/api";
+import {
+  MYAUTH_MARKER,
+  SHELL_HEADERS,
+  loadWebShell,
+  shellAnswer,
+  withMyAuthMarker,
+  type WebShell,
+} from "@mykey/api";
 import { WEB_ROUTES } from "@mykey/contracts";
 import { FIXTURE_DIST as FILES, writeFixtureDist as writeDist } from "../../harness/web-dist.ts";
 
@@ -186,5 +193,21 @@ describe("shellAnswer", () => {
     expect(policy).not.toMatch(/unsafe|https?:|\*/);
     expect(SHELL_HEADERS["referrer-policy"]).toBe("no-referrer");
     expect(SHELL_HEADERS["x-frame-options"]).toBe("DENY");
+  });
+});
+
+// D-86 (the MyAuth demonstration branch): the API marks the index where MyAuth is configured.
+describe("the MyAuth marker", () => {
+  it("is put once before </head>, the shell's headers kept", async () => {
+    const answer = shellAnswer("GET", "/sign-in", shell);
+    if (answer?.kind !== "index") throw new Error("no index");
+    const marked = await withMyAuthMarker(answer.response);
+    const text = await marked.text();
+    expect(text.split(MYAUTH_MARKER)).toHaveLength(2);
+    expect(text.indexOf(MYAUTH_MARKER)).toBeLessThan(text.indexOf("</head>"));
+    expect(text.replace(`${MYAUTH_MARKER}\n`, "")).toBe(FILES["index.html"]!.text);
+    for (const [name, value] of Object.entries(SHELL_HEADERS)) {
+      expect(marked.headers.get(name), name).toBe(value);
+    }
   });
 });

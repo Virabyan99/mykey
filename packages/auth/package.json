@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./operator": "./src/operator/index.ts"
+    "./operator": "./src/operator/index.ts",
+    "./myauth": "./src/myauth/index.ts"
   },
   "dependencies": {
     "@mykey/audit": "workspace:*",

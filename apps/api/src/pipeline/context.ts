@@ -1,6 +1,7 @@
 // Types shared by every step of the request pipeline (Run 3.1).
 import type { HttpBindings } from "@hono/node-server";
 import type { Auth, AuthKeys, Throttle } from "@mykey/auth";
+import type { MyAuthClient, MyAuthSettings } from "@mykey/auth/myauth";
 import type { Authority, ErrorCode, RouteDef } from "@mykey/contracts";
 import type { OperationRow } from "@mykey/db";
 import type { CapacityReading, IssuerBao, RuntimeBao } from "@mykey/operations";
@@ -80,6 +81,14 @@ export interface AppDeps {
     keys: AuthKeys;
     throttle: Throttle;
   };
+  /**
+   * D-86: sign-in with MyAuth, on staging only. Absent while the issuer
+   * setting is empty: then its two routes have no handler and answer 404.
+   */
+  myauth?: {
+    settings: MyAuthSettings;
+    client: MyAuthClient;
+  };
   /** Set by the integration harness only; the production entry never sets it. */
   test?: {
     routes?: readonly TestRouteEntry[];
@@ -125,6 +134,11 @@ export interface ApiContext {
   idempotencyKey: string | null;
   /** The harness's clock for TOTP codes (AppDeps.test.clock); undefined in production. */
   now?: Date;
+  /**
+   * D-86: the request's headers, for the MyAuth callback only (its flow
+   * cookie and user agent). Other handlers do not read them.
+   */
+  headers?: Headers;
 }
 
 export interface HandlerResult {

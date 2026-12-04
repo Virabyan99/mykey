@@ -7,6 +7,16 @@ import https from "node:https";
 import type { AddressInfo } from "node:net";
 import { serve } from "@hono/node-server";
 import { createAuth, createThrottle, loadAuthKeys } from "@mykey/auth";
+import {
+  CLIENT_SECRET_FILE,
+  MYAUTH_CALLBACK_PATH,
+  PRODUCTION_HOSTNAME,
+  createMyAuthClient,
+  isClientId,
+  isIssuer,
+  parseLink,
+  type MyAuthSettings,
+} from "@mykey/auth/myauth";
 import { LIMITS } from "@mykey/contracts";
 import { createPool, type DbTarget } from "@mykey/db";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -106,6 +116,8 @@ export interface ServerConfig extends ListenOptions {
   keysDirectory: string;
   /** The credential files (organization-id, runtime-role-id, runtime-secret-id, issuer-role-id, issuer-secret-id). */
   secretsDirectory?: string;
+  /** D-86: sign-in with MyAuth, on staging only; absent unless MYKEY_MYAUTH_ISSUER is set. */
+  myauth?: MyAuthSettings;
   log: (entry: LogEntry) => void;
 }
 
@@ -162,6 +174,9 @@ export async function startServer(config: ServerConfig): Promise<ApiServer> {
     capacity: { read: (nowMs) => readCapacity(capacityPathOf(config.api.gatePath), nowMs) },
     auth: { auth, keys, throttle: createThrottle({ pool, ring: keys.rateLimit }) },
     gate,
+    ...(config.myauth === undefined
+      ? {}
+      : { myauth: { settings: config.myauth, client: createMyAuthClient(config.myauth) } }),
   };
   const server = await listen(createApp({ ...appDeps, listener: "public" }), config);
   const verifyServer =
@@ -243,6 +258,8 @@ export function configFromEnvironment(env: NodeJS.ProcessEnv): Omit<ServerConfig
   if (new URL(baseUrl).origin !== baseUrl) {
     throw new MissingSetting("MYKEY_BASE_URL", "is not an origin");
   }
+  const secretsDirectory = env.MYKEY_API_SECRETS_DIR ?? "/run/mykey/secrets";
+  const myauth = myauthFromEnvironment(env, baseUrl, secretsDirectory);
   return {
     hostname: env.MYKEY_API_HOST ?? "0.0.0.0",
     port,
@@ -266,7 +283,8 @@ export function configFromEnvironment(env: NodeJS.ProcessEnv): Omit<ServerConfig
       ? {}
       : { verifyListen: { hostname: verifyMatch[1] ?? "", port: Number(verifyMatch[2]) } }),
     keysDirectory: env.MYKEY_AUTH_RINGS_DIR ?? "/run/mykey/keys",
-    secretsDirectory: env.MYKEY_API_SECRETS_DIR ?? "/run/mykey/secrets",
+    secretsDirectory,
+    ...(myauth === undefined ? {} : { myauth }),
     api: {
       baseUrl,
       build,
@@ -279,6 +297,41 @@ export function configFromEnvironment(env: NodeJS.ProcessEnv): Omit<ServerConfig
           : env.MYKEY_TRUSTED_PROXY,
     },
   };
+}
+
+/**
+ * D-86 (points 1.3, 2, 7): the MyAuth settings, or undefined while the issuer
+ * is empty: then nothing of the feature exists. With the issuer set, the start
+ * is refused on production's address, and every other setting must be valid.
+ * The client secret is a file (`/run/mykey/secrets/myauth-client-secret`),
+ * never a variable; a refusal names the issuer setting, never the file's value.
+ */
+function myauthFromEnvironment(
+  env: NodeJS.ProcessEnv,
+  baseUrl: string,
+  secretsDirectory: string,
+): MyAuthSettings | undefined {
+  const issuer = env.MYKEY_MYAUTH_ISSUER ?? "";
+  if (issuer === "") return undefined;
+  if (new URL(baseUrl).hostname === PRODUCTION_HOSTNAME) {
+    throw new MissingSetting("MYKEY_MYAUTH_ISSUER", "is refused on production (D-86)");
+  }
+  if (!isIssuer(issuer)) throw new MissingSetting("MYKEY_MYAUTH_ISSUER", "is not an https URL");
+  const clientId = required(env, "MYKEY_MYAUTH_CLIENT_ID");
+  if (!isClientId(clientId))
+    throw new MissingSetting("MYKEY_MYAUTH_CLIENT_ID", "is not a client id");
+  const link = parseLink(required(env, "MYKEY_MYAUTH_LINK"));
+  if (link === null) throw new MissingSetting("MYKEY_MYAUTH_LINK", "is not <account id>:<sub>");
+  let clientSecret: string;
+  try {
+    clientSecret = readFileSync(join(secretsDirectory, CLIENT_SECRET_FILE), "utf8").trim();
+  } catch {
+    throw new MissingSetting("MYKEY_MYAUTH_ISSUER", "needs the client secret file");
+  }
+  if (clientSecret === "") {
+    throw new MissingSetting("MYKEY_MYAUTH_ISSUER", "needs the client secret file");
+  }
+  return { issuer, clientId, clientSecret, redirectUri: `${baseUrl}${MYAUTH_CALLBACK_PATH}`, link };
 }
 
 if (import.meta.main) {

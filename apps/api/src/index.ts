@@ -1,9 +1,11 @@
 export { createApp, handledRouteIds } from "./app.ts";
 export {
   DEFAULT_WEB_DIRECTORY,
+  MYAUTH_MARKER,
   SHELL_HEADERS,
   loadWebShell,
   shellAnswer,
+  withMyAuthMarker,
   type ShellAnswer,
   type WebShell,
 } from "./web/shell.ts";

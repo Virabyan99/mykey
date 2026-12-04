@@ -6,6 +6,7 @@
 // `request` always sends `Origin: <origin>` and `Sec-Fetch-Site: same-origin`
 // unless the caller overrides them: Run 3.7 turns the Origin check on, and no
 // earlier test may break when it does.
+import { createMyAuthClient, type MyAuthSettings } from "@mykey/auth/myauth";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import https from "node:https";
@@ -111,6 +112,11 @@ export interface StartTestApiOptions {
   importBudgetMs?: () => number | undefined;
   /** Run 6.3: the product's rate limits, or (default) limits that never refuse. */
   rateLimits?: RateLimitsMode;
+  /**
+   * D-86: sign-in with MyAuth, against a stand-in's `fetch`. The settings
+   * object is read on every request, so a test may change its link.
+   */
+  myauth?: { settings: MyAuthSettings; fetch: typeof fetch };
 }
 
 export type FaultHook = (point: string, operationId: string) => void | Promise<void>;
@@ -360,6 +366,13 @@ export async function startTestApi(opts: StartTestApiOptions = {}): Promise<Test
     };
     // Run 6.7 (P-122): one gate for both listeners, as in startServer.
     const gate = createServiceGate(config, pool);
+    const myauth =
+      opts.myauth === undefined
+        ? undefined
+        : {
+            settings: opts.myauth.settings,
+            client: createMyAuthClient(opts.myauth.settings, { fetch: opts.myauth.fetch }),
+          };
     const build = () => {
       const auth = createAuth({ db: drizzle(pool), keys, baseURL: TEST_ORIGIN });
       const deps: AppDeps = {
@@ -375,6 +388,7 @@ export async function startTestApi(opts: StartTestApiOptions = {}): Promise<Test
         limiter: testLimiter(pool, keys.rateLimit, opts.rateLimits),
         capacity: { read: (nowMs) => readCapacity(capacityPath, nowMs) },
         auth: { auth, keys, throttle: createThrottle({ pool, ring: keys.rateLimit }) },
+        ...(myauth === undefined ? {} : { myauth }),
         test: {
           ...(opts.routes === undefined ? {} : { routes: opts.routes }),
           ...(opts.stubs === "all" ? { stubAll: true } : {}),

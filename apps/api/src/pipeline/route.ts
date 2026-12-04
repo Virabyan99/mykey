@@ -525,6 +525,7 @@ async function run(
         operation: access.operation ?? null,
         idempotencyKey,
         ...(clock === undefined ? {} : { now: clock }),
+        ...(route.id.startsWith("auth.myauth.") ? { headers } : {}),
       },
       deps,
     );

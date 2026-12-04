@@ -8,6 +8,7 @@
 import { AuthCard } from "../ui/AuthCard.tsx";
 import { useRef, useState, type SyntheticEvent } from "react";
 import { signIn, signOut, verifyRecovery, verifyTotp } from "../api/auth.ts";
+import { MYAUTH_START, myauthOffered } from "../api/myauth.ts";
 import { ErrorPanel } from "../errors/ErrorPanel.tsx";
 import type { Failure } from "../errors/explain.ts";
 import { navigate } from "../router.tsx";
@@ -107,6 +108,15 @@ export function SignIn() {
         </div>
       ) : null}
       {failure === null ? null : <ErrorPanel failure={failure} action="sign in" />}
+      {myauthOffered((selector) => document.querySelector(selector)) ? (
+        <div className="actions other">
+          <a href={MYAUTH_START}>Sign in with MyAuth</a>
+          <p className="hint">
+            MyAuth takes the place of the password. The code from your authenticator app is still
+            asked here.
+          </p>
+        </div>
+      ) : null}
     </AuthCard>
   );
 }

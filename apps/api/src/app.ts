@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { appendAudit } from "@mykey/audit";
 import { mountAuthRoutes } from "@mykey/auth";
+import { MYAUTH_CALLBACK_PATH, flowCookieDeleted } from "@mykey/auth/myauth";
 import { EXPANDING_ROUTES, LIMITS, ROUTES, buildOpenApiDocument } from "@mykey/contracts";
 import { Hono, type Context } from "hono";
 import { routePath } from "hono/route";
@@ -79,8 +80,15 @@ import {
   loadScalarAsset,
   type ReferencePage,
 } from "./reference/page.ts";
+import { myauthCallbackHandler, myauthStartHandler } from "./routes/myauth.ts";
 import { resetCompleteHandler } from "./routes/reset.ts";
-import { DEFAULT_WEB_DIRECTORY, loadWebShell, shellAnswer, shellPathOf } from "./web/shell.ts";
+import {
+  DEFAULT_WEB_DIRECTORY,
+  loadWebShell,
+  shellAnswer,
+  shellPathOf,
+  withMyAuthMarker,
+} from "./web/shell.ts";
 import {
   secretsCreateHandler,
   secretsDeleteHandler,
@@ -139,8 +147,13 @@ function handlers(
   held: LargeGate,
   served: () => OpenApiDocument,
   page: () => ReferencePage | null,
+  /** D-86: the MyAuth routes have handlers only when the issuer setting is set. */
+  myauth = false,
 ): Partial<Record<string, Handler>> {
   return {
+    ...(myauth
+      ? { "auth.myauth.start": myauthStartHandler, "auth.myauth.callback": myauthCallbackHandler }
+      : {}),
     "health.get": healthHandler,
     "version.get": versionHandler,
     "organizations.list": organizationsListHandler,
@@ -308,6 +321,13 @@ export function createApp(given: AppDeps): Hono<ApiEnv> {
     }
     c.res.headers.set("x-request-id", requestId);
     c.res.headers.set("cache-control", "no-store");
+    // D-86 point 6: every answer of the MyAuth callback deletes the flow cookie,
+    // whatever answered it (the handler, the pipeline, the gate, a limit), and
+    // keeps the URL, which holds the code, out of any Referer (point 10.4).
+    if (deps.myauth !== undefined && c.req.path === MYAUTH_CALLBACK_PATH) {
+      c.res.headers.append("set-cookie", flowCookieDeleted());
+      c.res.headers.set("referrer-policy", "no-referrer");
+    }
     deps.log({
       event: "request",
       time: now(),
@@ -333,6 +353,7 @@ export function createApp(given: AppDeps): Hono<ApiEnv> {
     HELD_BY_PIPELINE,
     () => served,
     () => page,
+    deps.myauth !== undefined && deps.auth !== undefined,
   );
   served = servedDocument(
     buildOpenApiDocument(ROUTES) as OpenApiDocument,
@@ -365,6 +386,9 @@ export function createApp(given: AppDeps): Hono<ApiEnv> {
     if (answer.kind === "unavailable") {
       return errorResponse("dependency_unavailable", c.get("requestId"));
     }
+    // D-86: the sign-in page offers MyAuth only where it is configured.
+    if (answer.kind === "index" && deps.myauth !== undefined)
+      return withMyAuthMarker(answer.response);
     return answer.response;
   });
   app.onError((error, c) => {

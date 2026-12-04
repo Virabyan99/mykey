@@ -94,6 +94,14 @@ describe("the table of client paths", () => {
     }
   });
 
+  // D-86 (the MyAuth demonstration branch): the two MyAuth paths are API routes,
+  // and the page the callback ends on sends the browser to a page of this table.
+  it("the MyAuth paths are not pages; the callback's page leads to /, which is", () => {
+    expect(matchWebRoute("/v1/auth/myauth/start")).toBeNull();
+    expect(matchWebRoute("/v1/auth/myauth/callback")).toBeNull();
+    expect(matchWebRoute("/")?.id).toBe("home");
+  });
+
   it("webPath refuses an unknown screen and a missing parameter", () => {
     expect(() => webPath("nope", {})).toThrow();
     expect(() => webPath("overview", {})).toThrow();
