@@ -112,6 +112,11 @@ table inet mykey {
 		iifname "mk-pub" oifname $PUBLIC_IF ip daddr @acme tcp dport 443 accept
 		iifname "mk-kms" oifname $PUBLIC_IF ip daddr @kms tcp dport 5696 accept
 		iifname { "mk-pub", "mk-kms" } oifname $PUBLIC_IF ip daddr @dns meta l4proto { tcp, udp } th dport 53 accept
+
+		# D-86 (the MyAuth demonstration branch, staging only): the API's one way
+		# out, to MyAuth's address on 443. No set, no name, no port 53: the
+		# container finds the name in its own hosts file. Removed at the way back.
+		iifname "mk-idp" oifname $PUBLIC_IF ip daddr 147.135.112.27 tcp dport 443 accept
 	}
 
 	chain output {

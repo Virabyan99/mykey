@@ -23,6 +23,7 @@ interface Service {
   environment?: Record<string, string | null>;
   ports?: { target: number; published: string; host_ip?: string; protocol: string }[];
   networks?: Record<string, { ipv4_address?: string } | null>;
+  extra_hosts?: string[];
   volumes?: { type: string; source?: string; target: string; read_only?: boolean }[];
 }
 interface Rendered {
@@ -118,7 +119,8 @@ describe("host compose file", () => {
     ]);
   });
 
-  it("uses the fixed bridges and addresses of the firewall; only mk-pub and mk-kms lead out", () => {
+  // D-86 (the MyAuth demonstration branch, staging only): mk-idp leads out too, for the API alone.
+  it("uses the fixed bridges and addresses of the firewall; only mk-pub, mk-kms and mk-idp lead out", () => {
     const networks = Object.values(rendered.networks).map((network) => ({
       bridge: network.driver_opts?.["com.docker.network.bridge.name"],
       subnet: network.ipam.config[0]?.subnet,
@@ -129,6 +131,7 @@ describe("host compose file", () => {
       { bridge: "mk-bao", subnet: "10.78.3.0/28", internal: true, ipv6: false },
       { bridge: "mk-db", subnet: "10.78.2.0/28", internal: true, ipv6: false },
       { bridge: "mk-edge", subnet: "10.78.1.0/28", internal: true, ipv6: false },
+      { bridge: "mk-idp", subnet: "10.78.5.0/28", internal: false, ipv6: false },
       { bridge: "mk-kms", subnet: "10.78.4.0/28", internal: false, ipv6: false },
       { bridge: "mk-pub", subnet: "10.78.0.0/28", internal: false, ipv6: false },
     ]);
@@ -139,7 +142,15 @@ describe("host compose file", () => {
       "bao",
       "db",
       "edge",
+      "idp",
     ]);
+    // mk-idp's only member is the API (D-86 point 4).
+    for (const [name, service] of Object.entries(rendered.services)) {
+      if (name !== "api") expect(Object.keys(service.networks ?? {}), name).not.toContain("idp");
+    }
+    expect(address("api", "idp")).toBe("10.78.5.2");
+    // MyAuth's name, fixed in the container: no lookup.
+    expect(rendered.services.api?.extra_hosts).toEqual(["auth.nomiauth.com=147.135.112.27"]);
     expect(Object.keys(rendered.services.openbao?.networks ?? {}).sort()).toEqual(["bao", "kms"]);
     expect(Object.keys(rendered.services.postgres?.networks ?? {})).toEqual(["db"]);
     // The addresses the operator tunnels and the proxy use.
@@ -157,6 +168,13 @@ describe("host compose file", () => {
         if (volume.type === "bind") expect(volume.read_only, `${name}:${volume.target}`).toBe(true);
       }
     }
+  });
+
+  it("passes the three MyAuth settings from host.env, empty (off) unless set (D-86 point 7)", () => {
+    const environment = rendered.services.api?.environment ?? {};
+    expect(
+      Object.fromEntries(Object.entries(environment).filter(([key]) => key.includes("MYAUTH"))),
+    ).toEqual({ MYKEY_MYAUTH_ISSUER: "", MYKEY_MYAUTH_CLIENT_ID: "", MYKEY_MYAUTH_LINK: "" });
   });
 
   it("passes no secret through the environment, only paths to files", () => {

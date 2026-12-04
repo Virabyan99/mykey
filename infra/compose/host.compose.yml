@@ -122,6 +122,11 @@ services:
       MYKEY_TRUSTED_PROXY: 10.78.1.2
       # Run 3.2: the auth key rings (host.ts <host> keys init), read-only.
       MYKEY_AUTH_RINGS_DIR: /run/mykey/keys
+      # D-86 (the MyAuth demonstration branch, staging only): empty means off.
+      # The client secret is the file myauth-client-secret in /run/mykey/secrets.
+      MYKEY_MYAUTH_ISSUER: ${MYKEY_MYAUTH_ISSUER:-}
+      MYKEY_MYAUTH_CLIENT_ID: ${MYKEY_MYAUTH_CLIENT_ID:-}
+      MYKEY_MYAUTH_LINK: ${MYKEY_MYAUTH_LINK:-}
     pids_limit: 100
     mem_limit: 512m
     tmpfs:
@@ -133,6 +138,9 @@ services:
       - /etc/mykey/pki/ca.crt:/run/mykey/tls/ca.crt:ro
       - /etc/mykey/gate:/run/mykey/gate:ro
       - /etc/mykey/secrets/api-keys:/run/mykey/keys:ro
+    # D-86: MyAuth's name, fixed; the API has no resolver for public names.
+    extra_hosts:
+      - "auth.nomiauth.com:147.135.112.27"
     networks:
       edge:
         ipv4_address: 10.78.1.3
@@ -140,6 +148,9 @@ services:
         ipv4_address: 10.78.2.3
       bao:
         ipv4_address: 10.78.3.3
+      # D-86 (staging only): the API's one way out, to MyAuth on 443 (mykey.nft).
+      idp:
+        ipv4_address: 10.78.5.2
 
   # OpenBao on the OVHcloud KMS seal (Run 2.7, D-23). Only with the profile
   # `openbao` (host.ts up adds it where host.env says MYKEY_OPENBAO=1):
@@ -236,6 +247,12 @@ services:
   edge:
     <<: *hardening
     image: traefik@sha256:f4bb143d1135a579b630ed491e17ec50f6f7c9c6a30585ff3d385471d2a86f5a
+    # D-86 (the MyAuth demonstration branch): Traefik reads its file once
+    # (watch=false). This label changes the service's configuration, so `up`
+    # recreates the edge with the second router, and main's file (without the
+    # label) recreates it again at the way back.
+    labels:
+      mykey.d86: "myauth-callback-router"
     # Run 6.1 (P-109, FR-1.80): no core dump of a process that holds secrets.
     ulimits:
       core: 0
@@ -315,6 +332,16 @@ networks:
     ipam:
       config:
         - subnet: 10.78.4.0/28
+  # D-86 (the MyAuth demonstration branch, staging only): not internal, so it
+  # can lead out at all; the firewall lets it reach MyAuth's address on 443
+  # and nothing else, not even the resolver.
+  idp:
+    driver_opts:
+      com.docker.network.bridge.name: mk-idp
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 10.78.5.0/28
 
 volumes:
   pgdata:

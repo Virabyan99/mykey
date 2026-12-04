@@ -149,7 +149,11 @@ export const USAGE = `usage: node scripts/host.ts <staging|prod> <command> [--pu
   restore-verify --confirm-members <n> (--journey | --owner-confirmed) [--open]   the report; --open opens
   quiesce                        gate close, stop api and provisioner, restart OpenBao
   resume                         start api and provisioner; the gate stays closed until gate open
---public uses the public address instead of the VPN (bootstrap always does).`;
+  myauth-secret                  D-86, staging only: MyAuth's client secret from stdin into the API's secrets
+  myauth-off                     D-86, staging only: shred that secret, drop the MyAuth settings and mk-idp
+--public uses the public address instead of the VPN (bootstrap always does).
+This is the MyAuth demonstration branch (D-86): push, apply, deploy, image, up, env
+and the two myauth commands serve staging only.`;
 
 export type HostCommand = { host: HostName; via: Address } & (
   | {
@@ -166,7 +170,9 @@ export type HostCommand = { host: HostName; via: Address } & (
         | "backup-init"
         | "backup-custody"
         | "timers"
-        | "field-pull";
+        | "field-pull"
+        | "myauth-secret"
+        | "myauth-off";
     }
   | { command: "status"; json: boolean }
   | { command: "apply"; target: "firewall" | "ssh" }
@@ -179,7 +185,7 @@ export type HostCommand = { host: HostName; via: Address } & (
   | { command: "kms-import"; name: string; crt: string; key: string }
   | { command: "kms-remove"; name: string }
   | { command: "kms"; name: string; argv: string[] }
-  | { command: "env"; key: OpenBaoEnvKey; value: string }
+  | { command: "env"; key: OpenBaoEnvKey | MyAuthEnvKey; value: string }
   | { command: "maint"; minutes: number; argv: string[] }
   | { command: "gate"; action: GateAction; report?: string; verifying?: true }
   | { command: "tunnel"; target: "verify"; browser: boolean }
@@ -361,6 +367,49 @@ export const OPENBAO_ENV_KEYS = [
 ] as const;
 export type OpenBaoEnvKey = (typeof OPENBAO_ENV_KEYS)[number];
 
+/** D-86 (the MyAuth demonstration branch): the three MyAuth settings, on staging only. */
+export const MYAUTH_ENV_KEYS = [
+  "MYKEY_MYAUTH_ISSUER",
+  "MYKEY_MYAUTH_CLIENT_ID",
+  "MYKEY_MYAUTH_LINK",
+] as const;
+export type MyAuthEnvKey = (typeof MYAUTH_ENV_KEYS)[number];
+
+/** D-86 point 7: MyAuth's client secret, read by the API as /run/mykey/secrets/myauth-client-secret. */
+export const MYAUTH_SECRET_PATH = "/etc/mykey/secrets/api/myauth-client-secret";
+/** D-86 point 4: MyAuth's address, the API's one way out (mykey.nft, the compose file's extra_hosts). */
+export const MYAUTH_ADDRESS = "147.135.112.27";
+
+/**
+ * D-86 point 1: the commands that carry this branch's files, images, releases
+ * or settings to a host. On this branch they serve staging only.
+ */
+export const DEMO_STAGING_ONLY: ReadonlySet<string> = new Set([
+  "push",
+  "apply",
+  "deploy",
+  "image",
+  "up",
+  "env",
+  "myauth-secret",
+  "myauth-off",
+]);
+
+/** The refusal of a command this branch must not run on `command.host`, or null. */
+export function demoRefusal(command: { host: HostName; command: string }): string | null {
+  if (command.host === "staging" || !DEMO_STAGING_ONLY.has(command.command)) return null;
+  return `${command.command}: this is the MyAuth demonstration branch (D-86); it serves staging only. Run it from main.`;
+}
+
+/** D-86 point 9: the way back's removal on the host (after `up` from main took api off mk-idp). */
+export function myauthOffCommand(): string {
+  return [
+    `if [ -e ${MYAUTH_SECRET_PATH} ]; then shred -u ${MYAUTH_SECRET_PATH}; fi`,
+    "sed -i '/^MYKEY_MYAUTH_\\(ISSUER\\|CLIENT_ID\\|LINK\\)=/d' /etc/mykey/host.env",
+    "if docker network inspect mykey_idp >/dev/null 2>&1; then docker network rm mykey_idp; fi",
+  ].join(" && ");
+}
+
 /**
  * Run 8.0 (P-146): production gets its own OpenBao and KMS material, made on
  * the host. Only kms-import (a key made on the workstation, for a test) is refused.
@@ -424,6 +473,8 @@ export function parseHostArgs(argv: string[]): HostCommand {
     case "backup-custody":
     case "timers":
     case "field-pull":
+    case "myauth-secret":
+    case "myauth-off":
       if (positional.length !== 0) throw new Error(USAGE);
       return { ...base, command };
     case "status":
@@ -519,14 +570,15 @@ export function parseHostArgs(argv: string[]): HostCommand {
     }
     case "env": {
       const [key, value] = positional;
-      if (
-        positional.length !== 2 ||
-        value === undefined ||
-        !(OPENBAO_ENV_KEYS as readonly string[]).includes(key ?? "")
-      ) {
-        throw new Error(`env needs <key> <value>; keys: ${OPENBAO_ENV_KEYS.join(", ")}`);
+      // D-86: the MyAuth settings exist on staging only.
+      if ((MYAUTH_ENV_KEYS as readonly string[]).includes(key ?? "") && host !== "staging") {
+        throw new Error(`env ${key ?? ""}: the MyAuth settings are for staging only (D-86)`);
       }
-      return { ...base, command, key: key as OpenBaoEnvKey, value };
+      const keys: readonly string[] = [...OPENBAO_ENV_KEYS, ...MYAUTH_ENV_KEYS];
+      if (positional.length !== 2 || value === undefined || !keys.includes(key ?? "")) {
+        throw new Error(`env needs <key> <value>; keys: ${keys.join(", ")}`);
+      }
+      return { ...base, command, key: key as OpenBaoEnvKey | MyAuthEnvKey, value };
     }
     case "keys": {
       if (positional.length !== 1 || positional[0] !== "init") {
@@ -1952,6 +2004,17 @@ async function runBaoInit(host: HostEntry, address: Address, log: Logger): Promi
   }
 }
 
+/** One line from stdin (a secret: never echoed, never logged). */
+async function readStdinLine(): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : (chunk as Buffer));
+  }
+  const text = Buffer.concat(chunks).toString("utf8");
+  const end = text.search(/\r?\n/);
+  return (end === -1 ? text : text.slice(0, end)).trim();
+}
+
 // ---------------------------------------------------------------------- main
 
 async function main(argv: string[], log: Logger): Promise<number> {
@@ -1960,6 +2023,11 @@ async function main(argv: string[], log: Logger): Promise<number> {
     command = parseHostArgs(argv);
   } catch (error) {
     log.error((error as Error).message);
+    return 2;
+  }
+  const refusal = demoRefusal(command);
+  if (refusal !== null) {
+    log.error(refusal);
     return 2;
   }
   const hosts = loadHosts();
@@ -1972,6 +2040,34 @@ async function main(argv: string[], log: Logger): Promise<number> {
   }
   const address = command.via;
   switch (command.command) {
+    // D-86 point 7: one line from stdin, never an argument, never printed.
+    case "myauth-secret": {
+      const secret = await readStdinLine();
+      if (secret === "") {
+        log.error("myauth-secret: nothing on stdin");
+        return 2;
+      }
+      registerSecret(secret);
+      expectSuccess(
+        await sshExec(host, secretInstallCommand(MYAUTH_SECRET_PATH, "1000:1000"), {
+          sudo: true,
+          address,
+          secretOutput: true,
+          stdin: secret,
+        }),
+        `installing ${MYAUTH_SECRET_PATH}`,
+      );
+      log.info(`${host.name}: ${MYAUTH_SECRET_PATH} installed`);
+      return 0;
+    }
+    // D-86 point 9: after `up` from main, nothing of the demonstration stays on the host.
+    case "myauth-off":
+      expectSuccess(
+        await sshExec(host, myauthOffCommand(), { sudo: true, address, secretOutput: true }),
+        "myauth-off",
+      );
+      log.info(`${host.name}: MyAuth secret shredded, settings and mk-idp removed`);
+      return 0;
     case "bootstrap":
       await runBootstrap(command.host, hosts, log);
       return 0;

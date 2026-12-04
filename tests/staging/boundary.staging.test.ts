@@ -333,7 +333,12 @@ interface EgressReading {
   kms5696: boolean;
   udp53: boolean;
   dns: boolean;
+  /** D-86 (the MyAuth demonstration branch): MyAuth's address, the API's one way out. */
+  myauth443: boolean;
 }
+
+/** D-86 point 4: MyAuth's address (scripts/host.ts MYAUTH_ADDRESS). */
+const MYAUTH = "147.135.112.27";
 
 async function egressFrom(
   host: HostEntry,
@@ -349,6 +354,7 @@ async function egressFrom(
     `nc -w 4 -z ${targets.kms} 5696 && echo kms5696=1 || echo kms5696=0`,
     `nslookup -timeout=3 example.com ${ARBITRARY} >/dev/null 2>&1 && echo udp53=1 || echo udp53=0`,
     "nslookup -timeout=3 acme-v02.api.letsencrypt.org >/dev/null 2>&1 && echo dns=1 || echo dns=0",
+    `nc -w 4 -z ${MYAUTH} 443 && echo myauth443=1 || echo myauth443=0`,
   ].join("; ");
   const output = await run(
     host,
@@ -361,6 +367,7 @@ async function egressFrom(
     kms5696: value("kms5696"),
     udp53: value("udp53"),
     dns: value("dns"),
+    myauth443: value("myauth443"),
   };
 }
 
@@ -374,6 +381,9 @@ async function expectEgressAsTheTableSays(host: HostEntry): Promise<void> {
   // not been redeployed since): there it may exist, and then it must reach nothing.
   const openbao = await runsOpenBao(host);
   const hasBao = networks.includes("mykey_bao");
+  // D-86: the demonstration's network, on staging only, while it runs.
+  const hasIdp = networks.includes("mykey_idp");
+  if (hasIdp) expect(host.name).toBe("staging");
   expect(networks).toEqual(
     [
       "mykey_db",
@@ -381,6 +391,7 @@ async function expectEgressAsTheTableSays(host: HostEntry): Promise<void> {
       "mykey_pub",
       ...(openbao || hasBao ? ["mykey_bao"] : []),
       ...(openbao ? ["mykey_kms"] : []),
+      ...(hasIdp ? ["mykey_idp"] : []),
     ].sort(),
   );
   if (openbao) expect(hasBao).toBe(true);
@@ -390,7 +401,14 @@ async function expectEgressAsTheTableSays(host: HostEntry): Promise<void> {
   for (const set of ["dns", "ntp", "acme", "kms", "r2", "probe", "apt", "registry"]) {
     expect(await setMembers(host, set), set).not.toContain(ARBITRARY);
   }
-  const nothing = { any443: false, acme443: false, kms5696: false, udp53: false, dns: false };
+  const nothing = {
+    any443: false,
+    acme443: false,
+    kms5696: false,
+    udp53: false,
+    dns: false,
+    myauth443: false,
+  };
   expect(await egressFrom(host, "mykey_pub", { acme, kms })).toEqual({
     ...nothing,
     acme443: true,
@@ -406,6 +424,13 @@ async function expectEgressAsTheTableSays(host: HostEntry): Promise<void> {
       ...nothing,
       kms5696: true,
       dns: true,
+    });
+  }
+  if (hasIdp) {
+    // D-86 point 4: MyAuth's address on 443, and nothing else: no resolver either.
+    expect(await egressFrom(host, "mykey_idp", { acme, kms })).toEqual({
+      ...nothing,
+      myauth443: true,
     });
   }
 }

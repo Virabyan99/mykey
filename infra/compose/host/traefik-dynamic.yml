@@ -12,6 +12,21 @@ http:
       tls:
         certResolver: le
         options: default
+    # D-86 (the MyAuth demonstration branch, staging only): the MyAuth callback's
+    # URL holds a code; this router keeps it out of the edge's access log. Its
+    # rule is longer, so it is chosen before the one above for that path.
+    myauth-callback:
+      rule: 'Host(`{{ env "MYKEY_HOSTNAME" }}`) && Path(`/v1/auth/myauth/callback`)'
+      entryPoints:
+        - websecure
+      service: api
+      middlewares:
+        - security-headers
+      observability:
+        accessLogs: false
+      tls:
+        certResolver: le
+        options: default
 
   middlewares:
     security-headers:
