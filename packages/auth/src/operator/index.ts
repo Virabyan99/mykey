@@ -18,3 +18,10 @@ export {
   type ResetKind,
   type ResetPoint,
 } from "./reset.ts";
+// D-86 (the MyAuth demonstration branch): a test account on staging.
+export {
+  STAGING_ORIGIN,
+  createTestAccount,
+  type TestAccountDeps,
+  type TestAccountResult,
+} from "./test-account.ts";

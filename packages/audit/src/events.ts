@@ -33,6 +33,8 @@ const factorReason = z.enum(["invalid", "replayed", "expired", "wrong_state", "n
 export const AUDIT_DETAILS = {
   /** Run 3.2: the owner bootstrap. Ids are in actor and target. */
   "operator.bootstrap": z.strictObject({}),
+  /** D-86 (the MyAuth demonstration branch): `ops create-test-account` on staging. Ids are in actor and target. */
+  "operator.create_test_account": z.strictObject({}),
   /** Run 3.6: an operator reset was issued. */
   "operator.reset_initiate": z.strictObject({ kind: z.enum(["password", "mfa"]) }),
   /** Run 3.6: a reset completed; or refused, with the reason. */
@@ -40,9 +42,30 @@ export const AUDIT_DETAILS = {
   "auth.reset_failed": z.strictObject({
     reason: z.enum(["token", "factor", "state", "password"]),
   }),
-  /** Run 3.2: a password sign-in attempt. */
+  /**
+   * Run 3.2: a password sign-in attempt. D-86 (the MyAuth demonstration
+   * branch): a sign-in with MyAuth adds `method: "myauth"` and its own reasons;
+   * a password sign-in writes the same details as before.
+   */
   "auth.sign_in": z.strictObject({
-    reason: z.enum(["credentials", "account", "epoch"]).optional(),
+    reason: z
+      .enum([
+        "credentials",
+        "account",
+        "epoch",
+        "flow",
+        "state",
+        "issuer",
+        "denied",
+        "provider",
+        "token",
+        "nonce",
+        "userinfo",
+        "subject",
+        "internal",
+      ])
+      .optional(),
+    method: z.literal("myauth").optional(),
   }),
   /** Run 3.4: the factor steps; on failure the reason, never the code. */
   "auth.totp_enroll": z.strictObject({ reason: factorReason.optional() }),
@@ -284,6 +307,7 @@ export type AuditScope = "tenant" | "account" | "global";
 
 export const AUDIT_SCOPE: Readonly<Record<AuditAction, AuditScope>> = Object.freeze({
   "operator.bootstrap": "tenant",
+  "operator.create_test_account": "account",
   "operator.reset_initiate": "account",
   "auth.reset_complete": "account",
   "auth.reset_failed": "account",

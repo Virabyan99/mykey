@@ -232,6 +232,8 @@ const WRITTEN_ELSEWHERE: Partial<Record<AuditAction, string>> = {
   "operator.restore_invalidate": "tests/integration/restore/invalidate.test.ts",
   "operator.restore_verify": "tests/integration/restore/verify.test.ts",
   "operator.deploy": "tests/integration/deploy/failed-migration.test.ts",
+  // D-86 (the MyAuth demonstration branch): staging-only, its own file.
+  "operator.create_test_account": "tests/integration/ops/create-test-account.test.ts",
 };
 
 describe("writers of Session 6 (Run 6.9)", () => {

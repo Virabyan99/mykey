@@ -18,6 +18,8 @@ const ID = "0b8f3c7e-5a1d-4c2b-8e9f-1a2b3c4d5e6f";
 
 export const DETAILS_OF: Readonly<Record<AuditAction, AuditDetails>> = {
   "operator.bootstrap": {},
+  // D-86 (the MyAuth demonstration branch).
+  "operator.create_test_account": {},
   "operator.reset_initiate": { kind: "password" },
   "auth.reset_complete": { kind: "password" },
   "auth.reset_failed": { reason: "token" },

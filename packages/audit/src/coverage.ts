@@ -112,6 +112,8 @@ const ops: Record<string, Coverage> = {
   "bootstrap-owner": { actions: ["operator.bootstrap"] },
   "auth-cleanup": { actions: ["operator.auth_cleanup"] },
   "reset-account": { actions: ["operator.reset_initiate"] },
+  // D-86 (the MyAuth demonstration branch): staging only.
+  "create-test-account": { actions: ["operator.create_test_account", "operator.reset_initiate"] },
   "provision-organization": { actions: ["operator.organization_provision"] },
   "verify-organization": {
     none: "compares the organization with OpenBao and prints it; reads only",

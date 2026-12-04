@@ -14,6 +14,7 @@ import type { AppRoleName, OpenBaoTarget } from "@mykey/openbao";
 import { auditArchiveCommand } from "./commands/audit-archive.ts";
 import { authCleanupCommand } from "./commands/auth-cleanup.ts";
 import { captureCommand } from "./commands/capture.ts";
+import { createTestAccountCommand } from "./commands/create-test-account.ts";
 import { bootstrapOwnerCommand } from "./commands/bootstrap-owner.ts";
 import { operationsCommand } from "./commands/operations.ts";
 import { pairCommand } from "./commands/pair.ts";
@@ -69,6 +70,8 @@ export const COMMANDS: Readonly<Record<string, OpsCommand>> = {
   "bootstrap-owner": bootstrapOwnerCommand,
   "auth-cleanup": authCleanupCommand,
   "reset-account": resetAccountCommand,
+  // D-86 (the MyAuth demonstration branch): staging only.
+  "create-test-account": createTestAccountCommand,
   "provision-organization": provisionOrganizationCommand,
   "verify-organization": verifyOrganizationCommand,
   "operations-expire": operationsExpireCommand,

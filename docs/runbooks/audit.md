@@ -117,6 +117,7 @@ Requests refused before a principal is known (401, malformed requests, origin, q
 - `bootstrap-owner`: `operator.bootstrap`
 - `auth-cleanup`: `operator.auth_cleanup`
 - `reset-account`: `operator.reset_initiate`
+- `create-test-account`: `operator.create_test_account`, `operator.reset_initiate`
 - `provision-organization`: `operator.organization_provision`
 - `verify-organization`: nothing — compares the organization with OpenBao and prints it; reads only
 - `operations-expire`: `operator.operations_expire`
