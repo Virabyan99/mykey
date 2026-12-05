@@ -91,6 +91,8 @@ Every evidence file the staging runs rewrote was restored before this commit.
 
 **A second link, 5 Dec 2026 06:16:27–06:16:43:** the first expired unused. `ops reset-account --email mykey-demo@example.test --kind mfa` (the same `initiateReset` that `create-test-account` ends with; the old token is superseded): same account, file `~/.mykey/out/20261205T061643Z-reset-link`, expiring 06:31:40.
 
+**The owner set the password and the authenticator** in their own browser (audit rows, ids only): `auth.reset_complete` 06:17:48, `auth.totp_enroll` 06:17:58, `auth.totp_activate` 06:21:01, then a sign-in with password and TOTP, `auth.sign_in` 06:22:28 and `auth.mfa_complete` 06:22:37. At 06:23:16 the account is `active`, a member of no organization; the second link is consumed, the first superseded unused.
+
 ## What is next (not done; the owner's)
 
 - The owner opens the link in their own browser, sets the password and enrolls the authenticator, then shreds the file (`shred -u <path>`). The link expires 15 minutes after it was made; a later one comes from `ops reset-account --email mykey-demo@example.test --kind mfa`.
