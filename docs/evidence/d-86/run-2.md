@@ -89,6 +89,8 @@ Not run, as in Session 11's pass: `drill`, `redrill`, `key-loss`, `kms-expiry` (
 
 Every evidence file the staging runs rewrote was restored before this commit.
 
+**A second link, 5 Dec 2026 06:16:27–06:16:43:** the first expired unused. `ops reset-account --email mykey-demo@example.test --kind mfa` (the same `initiateReset` that `create-test-account` ends with; the old token is superseded): same account, file `~/.mykey/out/20261205T061643Z-reset-link`, expiring 06:31:40.
+
 ## What is next (not done; the owner's)
 
 - The owner opens the link in their own browser, sets the password and enrolls the authenticator, then shreds the file (`shred -u <path>`). The link expires 15 minutes after it was made; a later one comes from `ops reset-account --email mykey-demo@example.test --kind mfa`.
