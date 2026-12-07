@@ -97,7 +97,12 @@ Not run, as in Session 11's pass: `drill`, `redrill`, `key-loss`, `kms-expiry`, 
 
 Every evidence file the staging runs rewrote was restored before this commit.
 
-## What is next (not done)
+## The end of the demonstration
 
-- The demonstration stays on staging as it is until the owner decides the way back (run 1, "The way back"): `host-v0.10.0`, `main`'s host files, `myauth-off`, the account's last password sign-in and its block, the client disabled in MyAuth.
-- For `main`, three test flaws the passes met, none from this branch: `api.staging`'s sign-in window, `boundary.staging`'s container list against the minute heartbeat, and `unseal.staging`'s acceptance of an alert opened before its own block.
+- **The client is disabled in MyAuth** (owner, 7 Dec 2026, before 19:38): "MyKey staging", `fVJrMmUwxIielnjRvIenzRsuAqeUhCFs`, disabled, not deleted, and it stays disabled. MyAuth's side is not visible from here; this is the owner's word.
+- **Three further checks were planned and not done:** a MyAuth account that is not linked is refused; a MyAuth sign-in is refused after the client's disabling; an open MyKey session keeps working. Staging holds no record of them: from 13:58 to 19:38 no audit row names `method: "myauth"` or the test account, the only `GET /v1/auth/myauth/start` requests are the agent's own checks (15:03:52, 15:59:23), and the test account has no session. The owner chose to take the way back without them (7 Dec 2026).
+- The way back is run 4 (`run-4.md`).
+
+## For `main`
+
+- `main`, three test flaws the passes met, none from this branch: `api.staging`'s sign-in window, `boundary.staging`'s container list against the minute heartbeat, and `unseal.staging`'s acceptance of an alert opened before its own block.
